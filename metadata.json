@@ -1,0 +1,6 @@
+{
+  "name": "بلوک‌شهر | BlockShahr",
+  "description": "بازی پازلی بلوک‌چینی و کشف شهرهای ایران — بلوک بچین، رکورد بزن، شهرها رو کشف کن!",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
