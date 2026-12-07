@@ -224,7 +224,7 @@ fun HomeScreen(
                     ) {
                         MainModeCard(
                             title = "بازی کلاسیک",
-                            subtitle = if (profile.savedClassicStateJson.isNotBlank()) "ادامه بازی یا رکورد جدید" else "بلوک‌چینی بی‌نهایت ۱۰×۱۰",
+                            subtitle = if (profile.savedClassicStateJson.isNotBlank()) "ادامه بازی یا رکورد جدید" else "بلوک‌چینی بی‌نهایت ۸×۸",
                             badge = "رکورد: ${formatPersianNumber(profile.classicBestScore)}",
                             icon = Icons.Rounded.GridView,
                             gradient = listOf(TurquoiseDeep, PersianTurquoise),

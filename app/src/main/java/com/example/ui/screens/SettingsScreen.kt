@@ -225,7 +225,13 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            text = "اجرای ۱۰۰٪ آفلاین با ذخیره امن روی دستگاه. سرویس تبلیغات جایزه‌دار: $adAdapterInfoFa",
+                            text = "ساخته شده با عشق برای شما
+آریاژستدیو",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "اجرای ۱۰۰٪ آفلاین با ذخیره امن روی دستگاه.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
