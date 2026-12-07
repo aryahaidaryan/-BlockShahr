@@ -225,8 +225,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            text = "ساخته شده با عشق برای شما
-آریاژستدیو",
+                            text = "ساخته شده با عشق برای شما\nآریاژستدیو",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                         )
