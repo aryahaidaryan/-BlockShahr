@@ -5,9 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ads.AdRewardPurpose
 import com.example.ads.IranMarketAdAdapter
-import com.example.ads.TapsellAds
-import android.app.Activity
-import java.lang.ref.WeakReference
 import com.example.ads.RewardedAdAdapter
 import com.example.audio.SoundManager
 import com.example.data.local.AchievementEntity
@@ -93,16 +90,7 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
     private val preferences = PlayerPreferences(application)
     val repository = GameRepository(database, preferences)
     val soundManager = SoundManager()
-    private var activityRef: WeakReference<Activity>? = null
-    var adAdapter: RewardedAdAdapter = IranMarketAdAdapter()
-        private set
-
-    fun bindAdActivity(activity: Activity) {
-        activityRef = WeakReference(activity)
-        adAdapter = TapsellAds.createAdapter { activityRef?.get() }
-        // پیش‌بارگذاری تبلیغ
-        adAdapter.prepareAd(AdRewardPurpose.FREE_COINS)
-    }
+    val adAdapter: RewardedAdAdapter = IranMarketAdAdapter()
     val onlineRepository = OnlineRepository()
 
     val profile: StateFlow<PlayerProfileState> = repository.profileFlow
@@ -284,7 +272,7 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
             val secret = city.puzzleLetters
             val (board, preRevealed) = BlockBoardEngine.buildAdventureBoard(
                 secretWord = secret,
-                hiddenLetterCount = secret.length,  // همه حروف مخفی
+                hiddenLetterCount = minOf(secret.length, 4),
                 obstacleCount = 4,
                 seed = daySeed * 7919L,
             )
@@ -778,33 +766,6 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
 
     fun cancelRewardedAd() {
         _pendingAdRequest.value = null
-    }
-
-    /**
-     * نمایش واقعی تبلیغ (تپسل). اگر SDK متصل نباشد، همان completeRewardedAd آزمایشی اجرا می‌شود.
-     */
-    fun showPendingRewardedAd() {
-        val req = _pendingAdRequest.value ?: return
-        if (!adAdapter.isLiveSdkConnected) {
-            completeRewardedAd()
-            return
-        }
-        adAdapter.showRewarded(
-            purpose = req.purpose,
-            onRewarded = {
-                // جایزه را روی main thread اعمال کن
-                viewModelScope.launch {
-                    completeRewardedAd()
-                }
-            },
-            onFailed = { msg ->
-                viewModelScope.launch {
-                    _pendingAdRequest.value = null
-                    showToast("تبلیغ در دسترس نیست: $msg")
-                }
-            },
-            onDismissed = { },
-        )
     }
 
     fun completeRewardedAd() {
