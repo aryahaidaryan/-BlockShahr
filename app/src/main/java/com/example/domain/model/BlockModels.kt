@@ -1,6 +1,6 @@
 package com.example.domain.model
 
-const val GRID_SIZE = 10
+const val GRID_SIZE = 8
 const val MAX_HEARTS = 5
 const val HEART_REGEN_MINUTES = 15
 

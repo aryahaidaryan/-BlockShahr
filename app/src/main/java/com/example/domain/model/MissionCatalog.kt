@@ -58,23 +58,23 @@ object MissionCatalog {
     )
 
     val LOGIN_STREAK_REWARDS: List<Pair<Int, String>> = listOf(
-        30 to "۳۰ سکه هدیه",
-        50 to "۵۰ سکه هدیه",
-        75 to "۷۵ سکه + ۱ چکش",
-        100 to "۱۰۰ سکه هدیه",
-        125 to "۱۲۵ سکه + ۱ تعویض",
-        160 to "۱۶۰ سکه + ۱ حرف",
-        250 to "۲۵۰ سکه + پک طلایی!",
+        40 to "۴۰ سکه هدیه",
+        70 to "۷۰ سکه هدیه",
+        100 to "۱۰۰ سکه + ۱ چکش",
+        140 to "۱۴۰ سکه هدیه",
+        180 to "۱۸۰ سکه + ۱ تعویض",
+        220 to "۲۲۰ سکه + ۱ حرف",
+        350 to "۳۵۰ سکه + پک طلایی!",
     )
 
     val WHEEL_PRIZES: List<WheelPrize> = listOf(
-        WheelPrize("w1", "۲۵ سکه", coins = 25, colorHex = 0xFF00B4D8),
+        WheelPrize("w1", "۴۰ سکه", coins = 40, colorHex = 0xFF00B4D8),
         WheelPrize("w2", "۱ حذف بلوک", booster = BoosterType.REMOVE_BLOCK, colorHex = 0xFFFB5607),
-        WheelPrize("w3", "۶۰ سکه", coins = 60, colorHex = 0xFFFFB703),
+        WheelPrize("w3", "۸۰ سکه", coins = 80, colorHex = 0xFFFFB703),
         WheelPrize("w4", "۱ جان هدیه", hearts = 1, colorHex = 0xFFE63946),
-        WheelPrize("w5", "۱۰۰ سکه", coins = 100, colorHex = 0xFF06D6A0),
+        WheelPrize("w5", "۱۳۰ سکه", coins = 130, colorHex = 0xFF06D6A0),
         WheelPrize("w6", "۱ تعویض قطعه", booster = BoosterType.SHUFFLE_PIECES, colorHex = 0xFF8338EC),
-        WheelPrize("w7", "۴۰ سکه", coins = 40, colorHex = 0xFF3A86FF),
+        WheelPrize("w7", "۶۰ سکه", coins = 60, colorHex = 0xFF3A86FF),
         WheelPrize("w8", "۱ نمایش حرف", booster = BoosterType.REVEAL_LETTER, colorHex = 0xFFEC4899),
     )
 

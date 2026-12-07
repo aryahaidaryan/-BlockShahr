@@ -539,31 +539,28 @@ object CityCatalog {
             val loopPass = (stageNum - 1) / CITIES.size // 0 for stages 1..52, 1 for 53..100
             val wordLen = city.puzzleLetters.length
 
-            val hiddenCount = when {
-                stageNum <= 2 -> minOf(3, wordLen)
-                stageNum <= 10 -> minOf(4, wordLen)
-                stageNum <= 35 -> minOf(wordLen, 4 + (stageNum % 2))
-                stageNum <= 70 -> minOf(wordLen, 5 + (stageNum % 3))
-                else -> wordLen
-            }.coerceIn(2, wordLen)
+            // همه مراحل: هیچ حرفی از قبل زیر کلمه نمایش داده نمی‌شود؛ همه باید از پازل پیدا شوند
+            val hiddenCount = wordLen
 
             val obstacleCount = when {
-                stageNum <= 4 -> 0
-                stageNum <= 15 -> 2 + (stageNum % 3)
-                stageNum <= 40 -> 4 + (stageNum % 4)
-                stageNum <= 75 -> 6 + (stageNum % 5)
-                else -> 8 + (stageNum % 5)
+                stageNum <= 2 -> 0
+                stageNum <= 8 -> 2 + (stageNum % 3)
+                stageNum <= 20 -> 5 + (stageNum % 4)
+                stageNum <= 50 -> 8 + (stageNum % 5)
+                else -> 11 + (stageNum % 4)
             }
 
             val maxMoves = when {
-                stageNum <= 5 -> 42
-                stageNum <= 20 -> 36
-                stageNum <= 52 -> 32 - ((stageNum - 20) / 10)
-                else -> 28 - ((stageNum - 52) / 16)
-            }.coerceAtLeast(24)
+                stageNum <= 3 -> 36
+                stageNum <= 12 -> 30
+                stageNum <= 30 -> 26 - ((stageNum - 12) / 10)
+                stageNum <= 60 -> 22 - ((stageNum - 30) / 15)
+                else -> 18
+            }.coerceAtLeast(16)
 
-            val targetScore = 300 + stageNum * 45 + loopPass * 200
-            val rewardCoins = 35 + (stageNum / 5) * 5 + loopPass * 25
+            // پاداش بیشتر = حس پیشرفت و برگشت دوباره
+            val targetScore = 400 + stageNum * 60 + loopPass * 280
+            val rewardCoins = 50 + (stageNum / 3) * 8 + loopPass * 40
             val tier = tierNames[((stageNum - 1) / 20).coerceIn(0, tierNames.lastIndex)]
 
             val stageTitle = if (loopPass == 0) {
