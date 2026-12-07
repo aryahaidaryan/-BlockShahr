@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ads.AdRewardPurpose
 import com.example.ads.IranMarketAdAdapter
+import com.example.ads.TapsellAds
+import android.app.Activity
+import java.lang.ref.WeakReference
 import com.example.ads.RewardedAdAdapter
 import com.example.audio.SoundManager
 import com.example.data.local.AchievementEntity
@@ -15,6 +18,9 @@ import com.example.data.local.MissionProgressEntity
 import com.example.data.local.PlayerPreferences
 import com.example.data.local.PlayerProfileState
 import com.example.data.local.StageProgressEntity
+import com.example.data.online.LeaderboardBoard
+import com.example.data.online.LeaderboardEntry
+import com.example.data.online.OnlineRepository
 import com.example.domain.model.AdventureStage
 import com.example.domain.model.BlockBoardEngine
 import com.example.domain.model.BlockPiece
@@ -87,7 +93,17 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
     private val preferences = PlayerPreferences(application)
     val repository = GameRepository(database, preferences)
     val soundManager = SoundManager()
-    val adAdapter: RewardedAdAdapter = IranMarketAdAdapter()
+    private var activityRef: WeakReference<Activity>? = null
+    var adAdapter: RewardedAdAdapter = IranMarketAdAdapter()
+        private set
+
+    fun bindAdActivity(activity: Activity) {
+        activityRef = WeakReference(activity)
+        adAdapter = TapsellAds.createAdapter { activityRef?.get() }
+        // پیش‌بارگذاری تبلیغ
+        adAdapter.prepareAd(AdRewardPurpose.FREE_COINS)
+    }
+    val onlineRepository = OnlineRepository()
 
     val profile: StateFlow<PlayerProfileState> = repository.profileFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerProfileState())
@@ -122,6 +138,18 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
     private val _pendingAdRequest = MutableStateFlow<PendingAdRequest?>(null)
     val pendingAdRequest: StateFlow<PendingAdRequest?> = _pendingAdRequest.asStateFlow()
 
+    private val _onlineLeaderboard = MutableStateFlow<List<LeaderboardEntry>>(emptyList())
+    val onlineLeaderboard: StateFlow<List<LeaderboardEntry>> = _onlineLeaderboard.asStateFlow()
+
+    private val _leaderboardBoard = MutableStateFlow(LeaderboardBoard.CLASSIC_BEST)
+    val leaderboardBoard: StateFlow<LeaderboardBoard> = _leaderboardBoard.asStateFlow()
+
+    private val _onlineStatusMessage = MutableStateFlow<String?>(null)
+    val onlineStatusMessage: StateFlow<String?> = _onlineStatusMessage.asStateFlow()
+
+    private val _isOnlineSyncing = MutableStateFlow(false)
+    val isOnlineSyncing: StateFlow<Boolean> = _isOnlineSyncing.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.ensureInitialized()
@@ -138,6 +166,8 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
             if (prof.lastLoginClaimDay < repository.currentDayKey()) {
                 _showDailyLoginDialog.value = true
             }
+            // ورود ناشناس + همگام‌سازی لیدربورد
+            bootstrapOnline(prof.playerName, prof.avatarIndex, prof.classicBestScore)
         }
         viewModelScope.launch {
             repository.profileFlow.collect { prof ->
@@ -254,7 +284,7 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
             val secret = city.puzzleLetters
             val (board, preRevealed) = BlockBoardEngine.buildAdventureBoard(
                 secretWord = secret,
-                hiddenLetterCount = minOf(secret.length, 4),
+                hiddenLetterCount = secret.length,  // همه حروف مخفی
                 obstacleCount = 4,
                 seed = daySeed * 7919L,
             )
@@ -718,6 +748,8 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
                         linesCleared = state.linesCleared,
                         maxCombo = state.maxCombo,
                     )
+                    // ارسال رکورد به لیدربورد زنده
+                    syncClassicScoreToLeaderboard(state.score)
                 }
                 GameMode.ADVENTURE -> {
                     repository.consumeHeart()
@@ -746,6 +778,33 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
 
     fun cancelRewardedAd() {
         _pendingAdRequest.value = null
+    }
+
+    /**
+     * نمایش واقعی تبلیغ (تپسل). اگر SDK متصل نباشد، همان completeRewardedAd آزمایشی اجرا می‌شود.
+     */
+    fun showPendingRewardedAd() {
+        val req = _pendingAdRequest.value ?: return
+        if (!adAdapter.isLiveSdkConnected) {
+            completeRewardedAd()
+            return
+        }
+        adAdapter.showRewarded(
+            purpose = req.purpose,
+            onRewarded = {
+                // جایزه را روی main thread اعمال کن
+                viewModelScope.launch {
+                    completeRewardedAd()
+                }
+            },
+            onFailed = { msg ->
+                viewModelScope.launch {
+                    _pendingAdRequest.value = null
+                    showToast("تبلیغ در دسترس نیست: $msg")
+                }
+            },
+            onDismissed = { },
+        )
     }
 
     fun completeRewardedAd() {
@@ -1019,6 +1078,78 @@ class BlockShahrViewModel(application: Application) : AndroidViewModel(applicati
             )
         } catch (_: Exception) {
             null
+        }
+    }
+
+    // ───────────────── Online / Leaderboard ─────────────────
+
+    private fun bootstrapOnline(displayName: String, avatarIndex: Int, classicBest: Int) {
+        viewModelScope.launch {
+            if (!onlineRepository.isOnlineAvailable) {
+                _onlineStatusMessage.value = "حالت آفلاین – برای لیدربورد زنده google-services.json را اضافه کنید"
+                return@launch
+            }
+            _isOnlineSyncing.value = true
+            val uid = onlineRepository.ensureSignedIn()
+            if (uid == null) {
+                _onlineStatusMessage.value = "اتصال آنلاین برقرار نشد"
+                _isOnlineSyncing.value = false
+                return@launch
+            }
+            val stagesDone = stages.value.count { it.stars > 0 }
+            val stars = stages.value.sumOf { it.stars }
+            onlineRepository.upsertPlayerProfile(
+                displayName = displayName,
+                avatarIndex = avatarIndex,
+                classicBestScore = classicBest,
+                adventureStars = stars,
+                stagesCompleted = stagesDone,
+            )
+            _onlineStatusMessage.value = "آنلاین شدید"
+            _isOnlineSyncing.value = false
+            observeLeaderboard(LeaderboardBoard.CLASSIC_BEST)
+        }
+    }
+
+    fun observeLeaderboard(board: LeaderboardBoard) {
+        _leaderboardBoard.value = board
+        viewModelScope.launch {
+            onlineRepository.observeLeaderboard(board).collect { list ->
+                _onlineLeaderboard.value = list
+            }
+        }
+    }
+
+    fun switchLeaderboardBoard(board: LeaderboardBoard) {
+        observeLeaderboard(board)
+    }
+
+    fun registerOrUpdateNickname(nickname: String) {
+        viewModelScope.launch {
+            val name = nickname.trim().take(24)
+            if (name.length < 2) {
+                showToast("نام کاربری حداقل ۲ حرف باشد")
+                return@launch
+            }
+            val prof = repository.profileFlow.first()
+            repository.updateProfile(name, prof.avatarIndex)
+            val stagesDone = stages.value.count { it.stars > 0 }
+            val starsSum = stages.value.sumOf { it.stars }
+            val ok = onlineRepository.upsertPlayerProfile(
+                displayName = name,
+                avatarIndex = prof.avatarIndex,
+                classicBestScore = prof.classicBestScore,
+                adventureStars = starsSum,
+                stagesCompleted = stagesDone,
+            )
+            showToast(if (ok) "نام شما در لیدربورد ثبت شد" else "ثبت آنلاین انجام نشد (آفلاین؟)")
+        }
+    }
+
+    fun syncClassicScoreToLeaderboard(score: Int) {
+        viewModelScope.launch {
+            val prof = repository.profileFlow.first()
+            onlineRepository.submitClassicScore(prof.playerName, prof.avatarIndex, score)
         }
     }
 }
